@@ -13,6 +13,7 @@ struct MoneyTalksApp: App {
 
     @State private var repository: RevenueRepository
     @State private var walletRepository: WalletRepository
+    @State private var ruleRepository: RuleRepository
     @State private var importCoordinator = CSVImportCoordinator()
     @State private var backupCoordinator = BackupCoordinator()
 
@@ -26,6 +27,7 @@ struct MoneyTalksApp: App {
         modelContext = context
         _repository = State(initialValue: RevenueRepository(modelContext: context))
         _walletRepository = State(initialValue: WalletRepository(modelContext: context))
+        _ruleRepository = State(initialValue: RuleRepository(modelContext: context))
     }
 
     var body: some Scene {
@@ -35,6 +37,7 @@ struct MoneyTalksApp: App {
                 .modelContext(modelContext)
                 .environment(repository)
                 .environment(walletRepository)
+                .environment(ruleRepository)
                 .environment(importCoordinator)
                 .environment(backupCoordinator)
         }
@@ -46,7 +49,8 @@ struct MoneyTalksApp: App {
                 .keyboardShortcut("i", modifiers: [.command, .shift])
                 Button("Export Backup…") {
                     backupCoordinator.prepareExport(walletRepository: walletRepository,
-                                                    revenueRepository: repository)
+                                                    revenueRepository: repository,
+                                                    ruleRepository: ruleRepository)
                 }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
                 .disabled(repository.revenues.isEmpty && walletRepository.wallets.isEmpty)
@@ -66,9 +70,10 @@ struct MoneyTalksApp: App {
     private static func makeModelContainer() -> ModelContainer {
         resetStoreIfSchemaChanged()
         do {
-            return try ModelContainer(for: Revenue.self, Wallet.self)
+            return try ModelContainer(for: Revenue.self, Wallet.self, Rule.self)
         } catch {
-            return try! ModelContainer(for: Revenue.self, Wallet.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+            return try! ModelContainer(for: Revenue.self, Wallet.self, Rule.self,
+                                      configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         }
     }
 

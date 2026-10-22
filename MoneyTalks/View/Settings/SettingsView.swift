@@ -12,6 +12,7 @@ struct SettingsView: View {
 
     @Environment(RevenueRepository.self) private var revenueRepository
     @Environment(WalletRepository.self) private var walletRepository
+    @Environment(RuleRepository.self) private var ruleRepository
     @Environment(BackupCoordinator.self) private var backupCoordinator
 
     @State private var isConfirmingDeleteRevenues = false
@@ -23,9 +24,10 @@ struct SettingsView: View {
                 LabeledContent("Backup") {
                     Button("Export Backup…") {
                         backupCoordinator.prepareExport(walletRepository: walletRepository,
-                                                        revenueRepository: revenueRepository)
+                                                        revenueRepository: revenueRepository,
+                                                        ruleRepository: ruleRepository)
                     }
-                    .disabled(revenueRepository.revenues.isEmpty && walletRepository.wallets.isEmpty)
+                    .disabled(revenueRepository.revenues.isEmpty && walletRepository.wallets.isEmpty && ruleRepository.rules.isEmpty)
                 }
                 LabeledContent("Restore") {
                     Button("Import Backup…") {
@@ -35,7 +37,7 @@ struct SettingsView: View {
             } header: {
                 Text("Backup")
             } footer: {
-                Text("A backup contains all wallets and revenues as a .moneytalks file. Importing merges the data, items that already exist are skipped.")
+                Text("A backup contains all wallets, revenues and rules as a .moneytalks file. Importing merges the data, items that already exist are skipped.")
             }
             Section {
                 LabeledContent("Revenues") {
@@ -79,9 +81,10 @@ struct SettingsView: View {
 }
 
 #Preview {
-    let container = try! ModelContainer(for: Revenue.self, Wallet.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    let container = try! ModelContainer(for: Revenue.self, Wallet.self, Rule.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     return SettingsView()
         .environment(RevenueRepository(modelContext: container.mainContext))
         .environment(WalletRepository(modelContext: container.mainContext))
+        .environment(RuleRepository(modelContext: container.mainContext))
         .environment(BackupCoordinator())
 }

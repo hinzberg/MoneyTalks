@@ -16,7 +16,11 @@ final class CSVImportCoordinator {
     var errorMessage: String?
     var skippedItemsMessage: String?
 
-    func importRevenues(from urls: [URL], into repository: RevenueRepository) {
+    /// Imports the revenues of the given CSV files and applies the rules to
+    /// the imported revenues that do not have a wallet yet.
+    func importRevenues(from urls: [URL],
+                        into repository: RevenueRepository,
+                        ruleRepository: RuleRepository) {
         let importer = RevenueCSVImporter()
         do {
             var importedRevenues: [Revenue] = []
@@ -24,6 +28,7 @@ final class CSVImportCoordinator {
                 importedRevenues.append(contentsOf: try importer.revenues(contentsOf: url))
             }
             let skippedCount = importedRevenues.count - repository.add(contentsOf: importedRevenues)
+            ruleRepository.applyRules(to: repository.revenues, using: repository)
             skippedItemsMessage = skippedCount > 0 ? Self.skippedMessage(skippedCount: skippedCount, totalCount: importedRevenues.count) : nil
             errorMessage = nil
         } catch {

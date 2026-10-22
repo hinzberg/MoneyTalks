@@ -15,13 +15,15 @@ struct BackupTests {
     private let container: ModelContainer
     private let revenueRepository: RevenueRepository
     private let walletRepository: WalletRepository
+    private let ruleRepository: RuleRepository
 
     init() throws {
         container = try ModelContainer(
-            for: Revenue.self, Wallet.self,
+            for: Revenue.self, Wallet.self, Rule.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         revenueRepository = RevenueRepository(modelContext: container.mainContext)
         walletRepository = WalletRepository(modelContext: container.mainContext)
+        ruleRepository = RuleRepository(modelContext: container.mainContext)
     }
 
     // MARK: - Round Trip
@@ -56,7 +58,8 @@ struct BackupTests {
         let url = try writeTemporaryFile(data)
         BackupCoordinator().importBackup(from: url,
                                              walletRepository: walletRepository,
-                                             revenueRepository: revenueRepository)
+                                             revenueRepository: revenueRepository,
+                                             ruleRepository: ruleRepository)
 
         #expect(walletRepository.wallets.count == 1)
         #expect(walletRepository.wallets.first?.colorHex == wallet.colorHex)
@@ -82,7 +85,8 @@ struct BackupTests {
 
         BackupCoordinator().importBackup(from: url,
                                              walletRepository: walletRepository,
-                                             revenueRepository: revenueRepository)
+                                             revenueRepository: revenueRepository,
+                                             ruleRepository: ruleRepository)
 
         #expect(walletRepository.wallets.count == 1)
         #expect(walletRepository.wallets.first?.name == "Girokonto")
@@ -102,12 +106,14 @@ struct BackupTests {
         let coordinator = BackupCoordinator()
         coordinator.importBackup(from: url,
                                  walletRepository: walletRepository,
-                                 revenueRepository: revenueRepository)
+                                 revenueRepository: revenueRepository,
+                                             ruleRepository: ruleRepository)
         #expect(coordinator.resultMessage?.contains("1 revenue imported") == true)
 
         coordinator.importBackup(from: url,
                                  walletRepository: walletRepository,
-                                 revenueRepository: revenueRepository)
+                                 revenueRepository: revenueRepository,
+                                             ruleRepository: ruleRepository)
 
         #expect(walletRepository.wallets.count == 1)
         #expect(revenueRepository.revenues.count == 1)
@@ -126,11 +132,73 @@ struct BackupTests {
 
         BackupCoordinator().importBackup(from: url,
                                              walletRepository: walletRepository,
-                                             revenueRepository: revenueRepository)
+                                             revenueRepository: revenueRepository,
+                                             ruleRepository: ruleRepository)
 
         let restored = try #require(revenueRepository.revenues.first)
         #expect(restored.wallet == nil)
         #expect(restored.walletConfirmed == false)
+    }
+
+    // MARK: - Rules
+
+    @Test func exportAndImportRoundTripPreservesRules() throws {
+        let wallet = makeWallet()
+        let rule = Rule(beneficiaryOrPayer: "Telekom", bic: "BYLADEM1001", note: "Internet", wallet: wallet)
+        let document = BackupDocument(exportDate: Date(timeIntervalSince1970: 1_760_000_000),
+                                      wallets: [WalletBackupEntry(wallet)],
+                                      rules: [RuleBackupEntry(rule)])
+
+        let data = try BackupExporter().data(from: document)
+        let decoded = try BackupImporter().document(from: data)
+
+        #expect(decoded == document)
+    }
+
+    @Test func importRestoresRulesAndAppliesThemToRevenues() throws {
+        let wallet = makeWallet()
+        let rule = Rule(beneficiaryOrPayer: "Streaming", bic: "BYLADEM1001", note: "Abo", wallet: wallet)
+        let revenue = makeRevenue()
+        revenue.beneficiaryOrPayer = "Streaming Anbieter GmbH"
+        revenue.note = ""
+
+        let data = try BackupExporter().data(
+            from: BackupDocument(wallets: [WalletBackupEntry(wallet)],
+                                  revenues: [RevenueBackupEntry(revenue)],
+                                  rules: [RuleBackupEntry(rule)]))
+        let url = try writeTemporaryFile(data)
+
+        BackupCoordinator().importBackup(from: url,
+                                             walletRepository: walletRepository,
+                                             revenueRepository: revenueRepository,
+                                             ruleRepository: ruleRepository)
+
+        #expect(ruleRepository.rules.count == 1)
+        let restoredRule = try #require(ruleRepository.rules.first)
+        #expect(restoredRule.beneficiaryOrPayer == "Streaming")
+        #expect(restoredRule.bic == "BYLADEM1001")
+        #expect(restoredRule.note == "Abo")
+        #expect(restoredRule.wallet?.id == wallet.id)
+
+        // The rule is applied to the imported revenue, because it has no wallet yet.
+        let restoredRevenue = try #require(revenueRepository.revenues.first)
+        #expect(restoredRevenue.wallet?.id == wallet.id)
+        #expect(restoredRevenue.note == "Abo")
+    }
+
+    @Test func importOfBackupWithoutRulesIsStillSupported() throws {
+        let json = """
+        {"schemaVersion":1,"exportDate":"2025-10-09T00:00:00Z",\
+        "wallets":[{"id":"3B2C1D4E-0000-4000-8000-000000000001","name":"Girokonto",\
+        "imageName":"banknote.fill","colorHex":"#0000FF","isIncomming":true}],"revenues":[]}
+        """
+        let data = Data(json.utf8)
+
+        let document = try BackupImporter().document(from: data)
+
+        #expect(document.schemaVersion == 1)
+        #expect(document.wallets.count == 1)
+        #expect(document.rules.isEmpty)
     }
 
     // MARK: - Import Errors
@@ -175,7 +243,8 @@ struct BackupTests {
         let coordinator = BackupCoordinator()
         coordinator.importBackup(from: url,
                                      walletRepository: walletRepository,
-                                     revenueRepository: revenueRepository)
+                                     revenueRepository: revenueRepository,
+                                             ruleRepository: ruleRepository)
 
         #expect(coordinator.errorMessage != nil)
         #expect(coordinator.resultMessage == nil)

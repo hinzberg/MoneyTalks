@@ -49,7 +49,7 @@ struct BackupImporter: Sendable {
             case .unsupportedSchemaVersion(let version):
                 return "The backup uses format version \(version), which is not supported by this version of MoneyTalks."
             case .emptyBackup:
-                return "The selected backup does not contain any wallets or revenues."
+                return "The selected backup does not contain any wallets, revenues or rules."
             }
         }
     }
@@ -81,7 +81,7 @@ struct BackupImporter: Sendable {
         guard document.schemaVersion <= BackupDocument.currentSchemaVersion else {
             throw ImportError.unsupportedSchemaVersion(document.schemaVersion)
         }
-        guard !document.wallets.isEmpty || !document.revenues.isEmpty else {
+        guard !document.wallets.isEmpty || !document.revenues.isEmpty || !document.rules.isEmpty else {
             throw ImportError.emptyBackup
         }
         return document

@@ -14,6 +14,7 @@ struct NavigationManagerView: View {
     @Environment(BackupCoordinator.self) private var backupCoordinator
     @Environment(RevenueRepository.self) private var revenueRepository
     @Environment(WalletRepository.self) private var walletRepository
+    @Environment(RuleRepository.self) private var ruleRepository
     
     var sideBarItems : [NavigationSideBarItem]
     init()
@@ -64,7 +65,8 @@ struct NavigationManagerView: View {
                       allowsMultipleSelection: false) { result in
             backupCoordinator.importFinished(result,
                                              walletRepository: walletRepository,
-                                             revenueRepository: revenueRepository)
+                                             revenueRepository: revenueRepository,
+                                             ruleRepository: ruleRepository)
         }
         .alert("Backup Failed",
                isPresented: Binding(get: { backupCoordinator.errorMessage != nil },
@@ -85,11 +87,12 @@ struct NavigationManagerView: View {
 
 struct NavigationManagerView_Previews: PreviewProvider {
     static var previews: some View {
-        let container = try! ModelContainer(for: Revenue.self, Wallet.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let container = try! ModelContainer(for: Revenue.self, Wallet.self, Rule.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         return NavigationManagerView()
             .modelContainer(container)
             .environment(RevenueRepository(modelContext: container.mainContext))
             .environment(WalletRepository(modelContext: container.mainContext))
+            .environment(RuleRepository(modelContext: container.mainContext))
             .environment(CSVImportCoordinator())
             .environment(BackupCoordinator())
     }

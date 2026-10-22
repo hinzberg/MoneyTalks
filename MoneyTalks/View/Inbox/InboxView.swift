@@ -10,6 +10,7 @@ struct InboxView: View {
 
     @Environment(RevenueRepository.self) private var repository
     @Environment(WalletRepository.self) private var walletRepository
+    @Environment(RuleRepository.self) private var ruleRepository
     @Environment(CSVImportCoordinator.self) private var importCoordinator
 
     @State private var selectedRevenueID: Revenue.ID?
@@ -140,7 +141,9 @@ struct InboxView: View {
     private func importFiles(_ result: Result<[URL], Error>) {
         switch result {
         case .success(let urls):
-            importCoordinator.importRevenues(from: urls, into: repository)
+            importCoordinator.importRevenues(from: urls,
+                                              into: repository,
+                                              ruleRepository: ruleRepository)
         case .failure(let error):
             guard !Self.isCancellation(error) else { return }
             importCoordinator.errorMessage = error.localizedDescription

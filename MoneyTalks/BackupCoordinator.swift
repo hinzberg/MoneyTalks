@@ -45,11 +45,14 @@ final class BackupCoordinator {
     // MARK: - Export
 
     /// Encodes the current data and opens the save panel.
-    func prepareExport(walletRepository: WalletRepository, revenueRepository: RevenueRepository) {
+    func prepareExport(walletRepository: WalletRepository,
+                       revenueRepository: RevenueRepository,
+                       ruleRepository: RuleRepository) {
         let document = BackupDocument(
             exportDate: Date(),
             wallets: walletRepository.wallets.map(WalletBackupEntry.init),
-            revenues: revenueRepository.revenues.map(RevenueBackupEntry.init))
+            revenues: revenueRepository.revenues.map(RevenueBackupEntry.init),
+            rules: ruleRepository.rules.map(RuleBackupEntry.init))
         do {
             pendingExportData = try BackupExporter().data(from: document)
             errorMessage = nil
@@ -88,11 +91,13 @@ final class BackupCoordinator {
 
     // MARK: - Import
 
-    /// Restores wallets first, then revenues, merging with the stored data:
-    /// items whose id is already present are skipped.
+    /// Restores wallets first, then rules and revenues, merging with the
+    /// stored data: items whose id is already present are skipped. Rules are
+    /// applied to the imported revenues that have no wallet yet.
     func importBackup(from url: URL,
                       walletRepository: WalletRepository,
-                      revenueRepository: RevenueRepository) {
+                      revenueRepository: RevenueRepository,
+                      ruleRepository: RuleRepository) {
         do {
             let document = try BackupImporter().document(from: url)
 
@@ -103,6 +108,15 @@ final class BackupCoordinator {
             for wallet in walletRepository.wallets {
                 walletByID[wallet.id] = wallet
             }
+
+            var rules: [Rule] = []
+            for entry in document.rules
+            where !ruleRepository.rules.contains(where: { $0.id == entry.id }) {
+                let rule = entry.makeRule()
+                rule.wallet = entry.walletID.flatMap { walletByID[$0] }
+                rules.append(rule)
+            }
+            let rulesAdded = ruleRepository.add(contentsOf: rules)
 
             var revenues: [Revenue] = []
             for entry in document.revenues
@@ -117,9 +131,12 @@ final class BackupCoordinator {
             let revenuesAdded = revenueRepository.add(contentsOf: revenues)
             let skippedCount = document.revenues.count - revenuesAdded
 
+            ruleRepository.applyRules(to: revenueRepository.revenues, using: revenueRepository)
+
             errorMessage = nil
             resultMessage = Self.importResultMessage(walletsAdded: walletsAdded,
                                                      revenuesAdded: revenuesAdded,
+                                                     rulesAdded: rulesAdded,
                                                      skippedCount: skippedCount)
         } catch {
             resultMessage = nil
@@ -129,13 +146,15 @@ final class BackupCoordinator {
 
     func importFinished(_ result: Result<[URL], Error>,
                         walletRepository: WalletRepository,
-                        revenueRepository: RevenueRepository) {
+                        revenueRepository: RevenueRepository,
+                        ruleRepository: RuleRepository) {
         switch result {
         case .success(let urls):
             guard let url = urls.first else { return }
             importBackup(from: url,
                          walletRepository: walletRepository,
-                         revenueRepository: revenueRepository)
+                         revenueRepository: revenueRepository,
+                         ruleRepository: ruleRepository)
         case .failure(let error):
             if Self.isCancellation(error) { return }
             resultMessage = nil
@@ -145,9 +164,15 @@ final class BackupCoordinator {
 
     // MARK: - Helpers
 
-    private static func importResultMessage(walletsAdded: Int, revenuesAdded: Int, skippedCount: Int) -> String {
+    private static func importResultMessage(walletsAdded: Int,
+                                            revenuesAdded: Int,
+                                            rulesAdded: Int,
+                                            skippedCount: Int) -> String {
         var message = "\(walletsAdded) \(walletsAdded == 1 ? "wallet" : "wallets") and "
         message += "\(revenuesAdded) \(revenuesAdded == 1 ? "revenue" : "revenues") imported."
+        if rulesAdded > 0 {
+            message += " \(rulesAdded) \(rulesAdded == 1 ? "rule" : "rules") imported."
+        }
         if skippedCount > 0 {
             message += " \(skippedCount) "
             message += skippedCount == 1 ? "revenue was skipped, because it was already imported."

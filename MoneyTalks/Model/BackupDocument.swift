@@ -17,20 +17,41 @@ extension UTType {
 /// schemaVersion is checked on import so future formats fail with a clear message.
 struct BackupDocument: Codable, Equatable {
 
-    static let currentSchemaVersion = 1
+    static let currentSchemaVersion = 2
 
     var schemaVersion: Int
     var exportDate: Date
     var wallets: [WalletBackupEntry]
     var revenues: [RevenueBackupEntry]
+    var rules: [RuleBackupEntry]
 
     init(exportDate: Date = Date(),
          wallets: [WalletBackupEntry] = [],
-         revenues: [RevenueBackupEntry] = []) {
+         revenues: [RevenueBackupEntry] = [],
+         rules: [RuleBackupEntry] = []) {
         self.schemaVersion = Self.currentSchemaVersion
         self.exportDate = exportDate
         self.wallets = wallets
         self.revenues = revenues
+        self.rules = rules
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion
+        case exportDate
+        case wallets
+        case revenues
+        case rules
+    }
+
+    /// Backups of format version 1 do not contain any rules.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        exportDate = try container.decode(Date.self, forKey: .exportDate)
+        wallets = try container.decode([WalletBackupEntry].self, forKey: .wallets)
+        revenues = try container.decode([RevenueBackupEntry].self, forKey: .revenues)
+        rules = try container.decodeIfPresent([RuleBackupEntry].self, forKey: .rules) ?? []
     }
 }
 
@@ -140,5 +161,48 @@ struct RevenueBackupEntry: Codable, Equatable {
                               walletConfirmed: walletConfirmed)
         revenue.id = id
         return revenue
+    }
+}
+
+struct RuleBackupEntry: Codable, Equatable {
+
+    var id: UUID
+    var beneficiaryOrPayer: String
+    var bic: String
+    var note: String
+    var walletID: UUID?
+    var createdAt: Date
+
+    init(id: UUID,
+         beneficiaryOrPayer: String,
+         bic: String,
+         note: String,
+         walletID: UUID?,
+         createdAt: Date) {
+        self.id = id
+        self.beneficiaryOrPayer = beneficiaryOrPayer
+        self.bic = bic
+        self.note = note
+        self.walletID = walletID
+        self.createdAt = createdAt
+    }
+
+    init(_ rule: Rule) {
+        self.init(id: rule.id,
+                  beneficiaryOrPayer: rule.beneficiaryOrPayer,
+                  bic: rule.bic,
+                  note: rule.note,
+                  walletID: rule.wallet?.id,
+                  createdAt: rule.createdAt)
+    }
+
+    /// Recreates the rule exactly as it was exported. The wallet relationship
+    /// is resolved by the importer.
+    func makeRule() -> Rule {
+        Rule(id: id,
+             beneficiaryOrPayer: beneficiaryOrPayer,
+             bic: bic,
+             note: note,
+             createdAt: createdAt)
     }
 }

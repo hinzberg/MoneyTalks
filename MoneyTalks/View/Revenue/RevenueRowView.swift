@@ -15,8 +15,16 @@ public struct RevenueRowView: View {
     public var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(revenue.beneficiaryOrPayer.isEmpty ? revenue.purpose : revenue.beneficiaryOrPayer)
-                    .titleStyle()
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(revenue.beneficiaryOrPayer.isEmpty ? revenue.purpose : revenue.beneficiaryOrPayer)
+                        .titleStyle()
+                    if !revenue.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(" - ")
+                            .titleStyle()
+                        Text(revenue.note)
+                            .titleStyle()
+                    }
+                }
                 HStack(spacing: 4) {
                     Text(revenue.bookingDate, format: .dateTime.day().month(.twoDigits).year())
                         .subTitleStyle()

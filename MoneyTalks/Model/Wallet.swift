@@ -20,6 +20,11 @@ final class Wallet: Hashable {
     @Relationship(inverse: \Revenue.wallet)
     var revenues: [Revenue] = []
 
+    /// All rules that assign this wallet to revenues. Deleting the wallet
+    /// unassigns them (delete rule .nullify on Rule.wallet).
+    @Relationship(inverse: \Rule.wallet)
+    var rules: [Rule] = []
+
     var color: Color {
         get { Color(hex: colorHex) ?? .red }
         set { colorHex = newValue.toHex() ?? "#FF0000" }
@@ -31,6 +36,14 @@ final class Wallet: Hashable {
         self.imageName = imageName
         self.colorHex = color.toHex() ?? "#FF0000"
         self.isIncomming = isIncomming
+    }
+
+    static func == (lhs: Wallet, rhs: Wallet) -> Bool {
+        lhs.id == rhs.id
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
     }
 }
 
