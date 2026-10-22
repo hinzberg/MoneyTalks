@@ -11,6 +11,11 @@ import SwiftUI
 public struct RevenueRowView: View {
 
     let revenue: Revenue
+    @Environment(RuleRepository.self) private var ruleRepository
+    @Environment(WalletRepository.self) private var walletRepository
+    @Environment(RevenueRepository.self) private var revenueRepository
+
+    @State private var isShowingRuleEditor = false
 
     public var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -46,6 +51,14 @@ public struct RevenueRowView: View {
             }
         }
         .padding(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+        .contextMenu {
+            Button("Add Rule…") {
+                isShowingRuleEditor = true
+            }
+        }
+        .sheet(isPresented: $isShowingRuleEditor) {
+            RuleEditorView(revenue: revenue)
+        }
     }
 }
 
