@@ -44,13 +44,7 @@ struct RuleEditorView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(editedRule == nil ? "New Rule" : "Edit Rule")
-                .font(.headline)
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
-                .padding(.bottom, 8)
-
+        NavigationStack {
             Form {
                 TextField("Beneficiary / Payer", text: $beneficiaryOrPayer)
                 TextField("BIC", text: $bic)
@@ -63,23 +57,24 @@ struct RuleEditorView: View {
                 TextField("Note", text: $note)
             }
             .formStyle(.grouped)
-
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) {
-                    dismiss()
+            .navigationTitle(editedRule == nil ? "New Rule" : "Edit Rule")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                    .keyboardShortcut(.cancelAction)
                 }
-                .keyboardShortcut(.cancelAction)
-                Button("Save") {
-                    save()
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(editedRule == nil ? "Add" : "Save") {
+                        save()
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!canSave)
                 }
-                .keyboardShortcut(.defaultAction)
-                .disabled(!canSave)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
         }
-        .frame(width: 420)
+        .frame(width: 420, height: 280)
     }
 
     /// A rule without any criterion would never match a revenue.

@@ -163,28 +163,31 @@ struct InboxView: View {
         repository.revenues.filter { $0.wallet != nil && !$0.walletConfirmed }.count
     }
 
-    /// Counted from filteredInboxRevenues and their wallet property, so the
-    /// bar refreshes when a wallet is assigned or removed.
-    private var statusText: String {
-        let filtered = repository.filteredInboxRevenues
-        let withoutWallet = filtered.filter { $0.wallet == nil }.count
-        let itemLabel = filtered.count == 1 ? "item" : "items"
-        return "\(filtered.count) \(itemLabel) · \(withoutWallet) without a wallet"
-    }
-
     @ViewBuilder
     private var statusBar: some View {
-        Text(statusText)
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 5)
-            .background(.bar)
-            .overlay(alignment: .top) {
-                Divider()
+        HStack(spacing: 6) {
+            let filtered = repository.filteredInboxRevenues
+            let withoutWallet = filtered.filter { $0.wallet == nil }.count
+            let itemLabel = filtered.count == 1 ? "item" : "items"
+            Text("\(filtered.count) \(itemLabel)")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            if withoutWallet > 0 {
+                Text("·")
+                    .font(.callout)
+                    .foregroundStyle(.tertiary)
+                Text("\(withoutWallet) without a wallet")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
             }
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 7)
+        .background(.bar)
+        .overlay(alignment: .top) {
+            Divider()
+        }
     }
 
     private func confirmAllUnconfirmedWithWallet() {

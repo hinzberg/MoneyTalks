@@ -17,8 +17,7 @@ struct Title: ViewModifier {
     func body(content: Content) -> some View {
         content
             .lineLimit(1)
-            .font(.system(size: 20, weight: .thin, design: .rounded))
-            .tracking(1)
+            .font(.system(size: 14, weight: .medium, design: .rounded))
             .foregroundStyle(.primary)
     }
 }
@@ -33,22 +32,7 @@ struct SubTitle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .lineLimit(1)
-            .font(.system(size: 14, weight: .medium, design: .rounded))
-            .tracking(1)
+            .font(.system(size: 12, weight: .regular, design: .rounded))
             .foregroundStyle(.secondary)
-    }
-}
-
-extension View {
-    func InspectorFontStyle() -> some View {
-        modifier(InspectorFont())
-    }
-}
-
-struct InspectorFont: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .lineLimit(1)
-            .font(.system(size: 14, weight: .medium, design: .rounded))
     }
 }

@@ -8,22 +8,9 @@ struct SidebarRowView: View {
     let text: String
     let systemImage: String
     let count: Int?
-    
+
     var body: some View {
         Label(text, systemImage: systemImage)
-            .font(.title2)
-            .badge(
-                Text("\(badgeText())")
-                    .font(.title2)
-            )
-            .padding(EdgeInsets(top: 2, leading: 1, bottom: 2, trailing: 1))
+            .padding(.vertical, 2)
     }
-    
-    func badgeText() -> String {
-        if self.count == nil {
-            return ""
-        }
-        return "\(count!)"
-        
-    }    
 }

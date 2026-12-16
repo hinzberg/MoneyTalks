@@ -9,29 +9,33 @@ import SwiftUI
 
 struct CustomDisclosureStyle: DisclosureGroupStyle {
     func makeBody(configuration: Configuration) -> some View {
-        VStack {
+        VStack(spacing: 0) {
             Button {
-                withAnimation {
+                withAnimation(.easeInOut(duration: 0.2)) {
                     configuration.isExpanded.toggle()
                 }
             } label: {
                 HStack {
                     configuration.label
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.secondary)
+                        .textCase(.uppercase)
                     Spacer()
-                    Text(configuration.isExpanded ? "Show less" : "Show more")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    Image(systemName: "chevron.right")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
+                        .animation(.easeInOut(duration: 0.2), value: configuration.isExpanded)
                 }
-                .padding(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
+                .padding(.vertical, 6)
                 .contentShape(.rect)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.plain)
 
             if configuration.isExpanded {
-                configuration.content.frame(
-                    maxWidth: .infinity,
-                    alignment: .leading
-                )
+                configuration.content
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, 4)
             }
         }
     }

@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-
 public struct RevenueRowView: View {
 
     let revenue: Revenue
@@ -18,18 +17,18 @@ public struct RevenueRowView: View {
     @State private var isShowingRuleEditor = false
 
     public var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(revenue.beneficiaryOrPayer.isEmpty ? revenue.purpose : revenue.beneficiaryOrPayer)
-                        .titleStyle()
-                    if !revenue.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text(" - ")
-                            .titleStyle()
-                        Text(revenue.note)
-                            .titleStyle()
-                    }
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(revenue.beneficiaryOrPayer.isEmpty ? revenue.purpose : revenue.beneficiaryOrPayer)
+                    .titleStyle()
+                    .truncationMode(.tail)
+
+                if !revenue.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text(revenue.note)
+                        .subTitleStyle()
+                        .truncationMode(.tail)
                 }
+
                 HStack(spacing: 4) {
                     Text(revenue.bookingDate, format: .dateTime.day().month(.twoDigits).year())
                         .subTitleStyle()
@@ -37,20 +36,28 @@ public struct RevenueRowView: View {
                         .subTitleStyle()
                     Text(revenue.bookingText)
                         .subTitleStyle()
+                        .truncationMode(.tail)
                 }
-                .foregroundStyle(.secondary)
             }
+
             Spacer(minLength: 12)
+
             VStack(alignment: .trailing, spacing: 4) {
-                Text(revenue.amount, format: .currency(code: revenue.currency))
-                    .foregroundStyle(revenue.amount < 0 ? .red : .green)
-                    .titleStyle()
+                HStack(spacing: 4) {
+                    Image(systemName: revenue.amount < 0 ? "arrow.down" : "arrow.up")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(revenue.amount < 0 ? Color.red : Color.green)
+                    Text(revenue.amount, format: .currency(code: revenue.currency))
+                        .font(.system(size: 14, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(revenue.amount < 0 ? Color.red : Color.green)
+                }
                 if let wallet = revenue.wallet {
                     WalletPillView(wallet: wallet)
                 }
             }
         }
-        .padding(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+        .padding(.vertical, 6)
+        .padding(.horizontal, 2)
         .contextMenu {
             Button("Add Rule…") {
                 isShowingRuleEditor = true
@@ -61,5 +68,3 @@ public struct RevenueRowView: View {
         }
     }
 }
-
-

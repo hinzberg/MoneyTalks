@@ -24,14 +24,6 @@ struct RevenueSearchFilterView: View {
                 }
             }
             .pickerStyle(.menu)
-            .labelsHidden()
-            .overlay(alignment: .leading) {
-                Text("Wallet")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .allowsHitTesting(false)
-                    .offset(x: 6)
-            }
 
             Spacer().frame(width: 16)
 

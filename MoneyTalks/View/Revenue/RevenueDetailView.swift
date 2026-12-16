@@ -23,88 +23,105 @@ struct RevenueDetailView: View {
     @State private var isNoteExpanded = false
 
     var body: some View {
-        
-        VStack {
-       
-            DisclosureGroup("Classification", isExpanded: $isClassificationExpanded) {
-                
-                LabeledContent("Category") { text(revenue.category) }
-                                
-                Picker("Wallet", selection: Binding(
-                    get: { revenue.wallet },
-                    set: { repository.setWallet($0, for: revenue) }
-                )) {
-                    Label("No Wallet", systemImage: "minus.circle")
-                        .tag(Optional<Wallet>.none)
-                    ForEach(walletRepository.wallets) { wallet in
-                        WalletLabel(wallet: wallet)
-                            .tag(wallet as Wallet?)
+        ScrollView {
+            VStack(spacing: 0) {
+                DisclosureGroup("Classification", isExpanded: $isClassificationExpanded) {
+                    LabeledContent("Category") { text(revenue.category) }
+
+                    Picker("Wallet", selection: Binding(
+                        get: { revenue.wallet },
+                        set: { repository.setWallet($0, for: revenue) }
+                    )) {
+                        Label("No Wallet", systemImage: "minus.circle")
+                            .tag(Optional<Wallet>.none)
+                        ForEach(walletRepository.wallets) { wallet in
+                            WalletLabel(wallet: wallet)
+                                .tag(wallet as Wallet?)
+                        }
+                    }
+                    .pickerStyle(.menu)
+
+                    if revenue.walletConfirmed {
+                        Label("Wallet Confirmed", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                            .transition(.opacity)
+                    } else {
+                        Button("Confirm Wallet") {
+                            withAnimation(.easeInOut(duration: 0.25)) {
+                                repository.setWalletConfirmed(true, for: revenue)
+                            }
+                        }
+                        .disabled(revenue.wallet == nil)
+                        .help(revenue.wallet == nil ? "Select a wallet to confirm this revenue" : "")
+                        .transition(.opacity)
                     }
                 }
-                .pickerStyle(.menu)
-                
-                if revenue.walletConfirmed {
-                    Label("Wallet Confirmed", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                } else {
-                    Button("Confirm Wallet") {
-                        repository.setWalletConfirmed(true, for: revenue)
-                    }
-                    .disabled(revenue.wallet == nil)
-                    .help(revenue.wallet == nil ? "Select a wallet to confirm this revenue" : "")
+                .labeledContentStyle(.inverted)
+                .disclosureGroupStyle(CustomDisclosureStyle())
+                .padding(.horizontal, 14)
+                .padding(.top, 8)
+
+                Divider().padding(.horizontal, 14)
+
+                DisclosureGroup("Booking", isExpanded: $isBookingExpanded) {
+                    LabeledContent("Account Number") { text(revenue.accountNumber) }
+                    LabeledContent("Booking Date") { date(revenue.bookingDate) }
+                    LabeledContent("Value Date") { date(revenue.valueDate) }
+                    LabeledContent("Booking Text") { text(revenue.bookingText) }
+                    LabeledContent("Info") { text(revenue.info) }
+                    LabeledContent("Purpose") { text(revenue.purpose) }
                 }
-            }
-            .labeledContentStyle(.inverted)
-            .disclosureGroupStyle(CustomDisclosureStyle())
-        
-            DisclosureGroup("Booking", isExpanded: $isBookingExpanded) {
-                LabeledContent("Account Number") { text(revenue.accountNumber) }
-                LabeledContent("Booking Date") { date(revenue.bookingDate) }
-                LabeledContent("Value Date") { date(revenue.valueDate) }
-                LabeledContent("Booking Text") { text(revenue.bookingText) }
-                LabeledContent("Info") { text(revenue.info) }
-                LabeledContent("Purpose") { text(revenue.purpose) }
-            }
-            .labeledContentStyle(.inverted)
-            .disclosureGroupStyle(CustomDisclosureStyle())
-            
-            DisclosureGroup("Counterparty", isExpanded: $isCounterpartyExpanded) {
-                LabeledContent("Beneficiary or Payer") { text(revenue.beneficiaryOrPayer) }
-                LabeledContent("IBAN") { text(revenue.iban) }
-                LabeledContent("BIC") { text(revenue.bic) }
-            }
-            .labeledContentStyle(.inverted)
-            .disclosureGroupStyle(CustomDisclosureStyle())
+                .labeledContentStyle(.inverted)
+                .disclosureGroupStyle(CustomDisclosureStyle())
+                .padding(.horizontal, 14)
 
-            DisclosureGroup("Amount", isExpanded: $isAmountExpanded) {
-                LabeledContent("Amount") { amount(revenue.amount) }
-                LabeledContent("Currency") { text(revenue.currency) }
-                LabeledContent("Original Amount") { amount(revenue.originalDirectDebitAmount) }
-                LabeledContent("Return Costs") { amount(revenue.directDebitReturnCosts) }
-            }
-            .labeledContentStyle(.inverted)
-            .disclosureGroupStyle(CustomDisclosureStyle())
-            
-            DisclosureGroup("SEPA", isExpanded: $isSEPAExpanded) {
-                LabeledContent("Creditor ID") { text(revenue.creditorIdentifier) }
-                LabeledContent("Mandate Reference") { text(revenue.mandateReference) }
-                LabeledContent("End-to-End Reference") { text(revenue.endToEndReference) }
-                LabeledContent("Collector Reference") { text(revenue.collectorReference) }
-            }
-            .labeledContentStyle(.inverted)
-            .disclosureGroupStyle(CustomDisclosureStyle())
+                Divider().padding(.horizontal, 14)
 
-            
-            DisclosureGroup("Note", isExpanded: $isNoteExpanded) {
-                TextField("Add a note…", text: noteSelection, axis: .vertical)
-                    .lineLimit(4...12)
+                DisclosureGroup("Counterparty", isExpanded: $isCounterpartyExpanded) {
+                    LabeledContent("Beneficiary or Payer") { text(revenue.beneficiaryOrPayer) }
+                    LabeledContent("IBAN") { text(revenue.iban) }
+                    LabeledContent("BIC") { text(revenue.bic) }
+                }
+                .labeledContentStyle(.inverted)
+                .disclosureGroupStyle(CustomDisclosureStyle())
+                .padding(.horizontal, 14)
+
+                Divider().padding(.horizontal, 14)
+
+                DisclosureGroup("Amount", isExpanded: $isAmountExpanded) {
+                    LabeledContent("Amount") { amount(revenue.amount) }
+                    LabeledContent("Currency") { text(revenue.currency) }
+                    LabeledContent("Original Amount") { amount(revenue.originalDirectDebitAmount) }
+                    LabeledContent("Return Costs") { amount(revenue.directDebitReturnCosts) }
+                }
+                .labeledContentStyle(.inverted)
+                .disclosureGroupStyle(CustomDisclosureStyle())
+                .padding(.horizontal, 14)
+
+                Divider().padding(.horizontal, 14)
+
+                DisclosureGroup("SEPA", isExpanded: $isSEPAExpanded) {
+                    LabeledContent("Creditor ID") { text(revenue.creditorIdentifier) }
+                    LabeledContent("Mandate Reference") { text(revenue.mandateReference) }
+                    LabeledContent("End-to-End Reference") { text(revenue.endToEndReference) }
+                    LabeledContent("Collector Reference") { text(revenue.collectorReference) }
+                }
+                .labeledContentStyle(.inverted)
+                .disclosureGroupStyle(CustomDisclosureStyle())
+                .padding(.horizontal, 14)
+
+                Divider().padding(.horizontal, 14)
+
+                DisclosureGroup("Note", isExpanded: $isNoteExpanded) {
+                    TextField("Add a note…", text: noteSelection, axis: .vertical)
+                        .lineLimit(4...12)
+                        .textFieldStyle(.roundedBorder)
+                }
+                .disclosureGroupStyle(CustomDisclosureStyle())
+                .padding(.horizontal, 14)
+                .padding(.bottom, 12)
             }
-            .labeledContentStyle(.inverted)
-            .disclosureGroupStyle(CustomDisclosureStyle())
-            
-            Spacer()
         }
-        .padding(EdgeInsets(top: 2, leading: 6, bottom: 0, trailing: 6))
     }
 
     var noteSelection: Binding<String> {
@@ -128,10 +145,6 @@ struct RevenueDetailView: View {
         return Text(value, format: .currency(code: revenue.currency))
     }
 }
-
-
-
-
 
 private struct WalletLabel: View {
 

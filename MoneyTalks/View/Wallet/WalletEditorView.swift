@@ -10,14 +10,16 @@ import SwiftData
 
 struct WalletEditorView: View {
 
-    private static let imageNames = ["wallet.bifold",
-                                     "creditcard.fill",
-                                     "banknote.fill",
-                                     "house.fill",
-                                     "car.fill",
-                                     "airplane",
-                                     "cart.fill",
-                                     "gift.fill"]
+    private static let imageOptions: [(name: String, symbol: String)] = [
+        ("Wallet",     "wallet.bifold"),
+        ("Card",       "creditcard.fill"),
+        ("Cash",       "banknote.fill"),
+        ("Home",       "house.fill"),
+        ("Car",        "car.fill"),
+        ("Travel",     "airplane"),
+        ("Shopping",   "cart.fill"),
+        ("Gift",       "gift.fill")
+    ]
 
     private let editingWallet: Wallet?
     private let onSave: (Wallet) -> Void
@@ -34,7 +36,7 @@ struct WalletEditorView: View {
         editingWallet = nil
         self.onSave = onSave
         _name = State(initialValue: "")
-        _imageName = State(initialValue: Self.imageNames[0])
+        _imageName = State(initialValue: Self.imageOptions[0].symbol)
         _color = State(initialValue: .blue)
         _isIncomming = State(initialValue: false)
     }
@@ -53,12 +55,33 @@ struct WalletEditorView: View {
         NavigationStack {
             Form {
                 TextField("Name", text: $name)
-                Picker("Symbol", selection: $imageName) {
-                    ForEach(Self.imageNames, id: \.self) { imageName in
-                        Label(imageName, systemImage: imageName)
-                            .tag(imageName)
+
+                Section("Symbol") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
+                        ForEach(Self.imageOptions, id: \.symbol) { option in
+                            Button {
+                                imageName = option.symbol
+                            } label: {
+                                VStack(spacing: 4) {
+                                    Image(systemName: option.symbol)
+                                        .font(.system(size: 20))
+                                        .foregroundStyle(imageName == option.symbol ? .white : color)
+                                        .frame(width: 44, height: 44)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                                .fill(imageName == option.symbol ? color : color.opacity(0.12))
+                                        )
+                                    Text(option.name)
+                                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                                        .foregroundStyle(imageName == option.symbol ? .primary : .secondary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
+                    .padding(.vertical, 4)
                 }
+
                 ColorPicker("Color", selection: $color, supportsOpacity: false)
                 Toggle("Incoming", isOn: $isIncomming)
             }
@@ -78,7 +101,7 @@ struct WalletEditorView: View {
                 }
             }
         }
-        .frame(width: 320, height: 240)
+        .frame(width: 360, height: 400)
     }
 
     private func save() {

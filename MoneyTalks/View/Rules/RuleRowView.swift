@@ -17,33 +17,46 @@ public struct RuleRowView: View {
                 WalletPillView(wallet: wallet)
             } else {
                 Text("No Wallet")
-                    .font(.caption)
+                    .subTitleStyle()
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Color.secondary.opacity(0.15), in: Capsule())
+                    .background(
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(Color.secondary.opacity(0.2))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .stroke(Color.secondary.opacity(0.4), lineWidth: 1)
+                            }
+                    )
             }
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(rule.beneficiaryOrPayer.isEmpty ? "(no name)" : rule.beneficiaryOrPayer)
                     .titleStyle()
-                HStack(spacing: 4) {
-                    if !rule.bic.isEmpty {
-                        Text(rule.bic)
-                            .subTitleStyle()
-                    }
-                    if !rule.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    .truncationMode(.tail)
+
+                if !rule.bic.isEmpty || !rule.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    HStack(spacing: 4) {
                         if !rule.bic.isEmpty {
+                            Text(rule.bic)
+                                .subTitleStyle()
+                        }
+                        if !rule.bic.isEmpty && !rule.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             Text("·")
                                 .subTitleStyle()
                         }
-                        Text(rule.note)
-                            .subTitleStyle()
+                        if !rule.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Text(rule.note)
+                                .subTitleStyle()
+                                .truncationMode(.tail)
+                        }
                     }
                 }
-                .foregroundStyle(.secondary)
             }
+
             Spacer(minLength: 12)
         }
-        .padding(EdgeInsets(top: 2, leading: 1, bottom: 2, trailing: 1))
+        .padding(.vertical, 6)
+        .padding(.horizontal, 2)
     }
 }

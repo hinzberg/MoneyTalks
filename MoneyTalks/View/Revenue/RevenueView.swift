@@ -106,15 +106,6 @@ struct RevenueView: View {
         }
     }
 
-    /// Counted from filteredConfirmedRevenues, so the bar refreshes when
-    /// revenues are added, removed or filtered out.
-    private var statusText: String {
-        let filtered = repository.filteredConfirmedRevenues
-        let itemLabel = filtered.count == 1 ? "item" : "items"
-        let total = filtered.reduce(Decimal.zero) { $0 + $1.amount }
-        return "\(filtered.count) \(itemLabel) · \(total.formatted(.currency(code: currencyCode)))"
-    }
-
     /// All revenues are expected to share the same currency; the first one
     /// of the list defines it.
     private var currencyCode: String {
@@ -123,17 +114,27 @@ struct RevenueView: View {
 
     @ViewBuilder
     private var statusBar: some View {
-        Text(statusText)
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 5)
-            .background(.bar)
-            .overlay(alignment: .top) {
-                Divider()
-            }
+        HStack(spacing: 6) {
+            let filtered = repository.filteredConfirmedRevenues
+            let itemLabel = filtered.count == 1 ? "item" : "items"
+            let total = filtered.reduce(Decimal.zero) { $0 + $1.amount }
+            Text("\(filtered.count) \(itemLabel)")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            Text("·")
+                .font(.callout)
+                .foregroundStyle(.tertiary)
+            Text(total, format: .currency(code: currencyCode))
+                .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+                .foregroundStyle(total < 0 ? .red : .green)
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 7)
+        .background(.bar)
+        .overlay(alignment: .top) {
+            Divider()
+        }
     }
 }
 

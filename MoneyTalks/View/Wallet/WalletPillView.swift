@@ -12,23 +12,29 @@ struct WalletPillView: View {
     let wallet: Wallet
 
     var body: some View {
-        Text(wallet.name)
-            .subTitleStyle()
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 1)
-            .background(
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(wallet.color.opacity(0.2))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .stroke(wallet.color, lineWidth: 1)
-                    }
-            )
+        HStack(spacing: 4) {
+            Image(systemName: wallet.imageName)
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(wallet.color)
+            Text(wallet.name)
+                .subTitleStyle()
+                .foregroundStyle(.primary)
+        }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 2)
+        .background(
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(wallet.color.opacity(0.15))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .stroke(wallet.color.opacity(0.5), lineWidth: 1)
+                }
+        )
     }
 }
 
 #Preview {
-    let wallet = Wallet(name: "Girokonto", imageName: "banknote.fill", isIncomming: true, color: .blue)
+    let wallet = Wallet(name: "Groceries", imageName: "cart.fill", isIncomming: false, color: .blue)
     return WalletPillView(wallet: wallet)
+        .padding()
 }
