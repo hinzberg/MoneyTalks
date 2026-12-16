@@ -21,6 +21,22 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
+                if let newest = revenueRepository.revenues.first {
+                    LabeledContent("Newest Revenue") {
+                        Text(newest.bookingDate, format: .dateTime.day().month(.wide).year())
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    LabeledContent("Newest Revenue") {
+                        Text("No revenues yet")
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+            } header: {
+                Text("Info")
+            }
+
+            Section {
                 Button {
                     backupCoordinator.prepareExport(walletRepository: walletRepository,
                                                     revenueRepository: revenueRepository,

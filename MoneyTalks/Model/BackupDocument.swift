@@ -168,20 +168,20 @@ struct RuleBackupEntry: Codable, Equatable {
 
     var id: UUID
     var beneficiaryOrPayer: String
-    var bic: String
+    var iban: String
     var note: String
     var walletID: UUID?
     var createdAt: Date
 
     init(id: UUID,
          beneficiaryOrPayer: String,
-         bic: String,
+         iban: String,
          note: String,
          walletID: UUID?,
          createdAt: Date) {
         self.id = id
         self.beneficiaryOrPayer = beneficiaryOrPayer
-        self.bic = bic
+        self.iban = iban
         self.note = note
         self.walletID = walletID
         self.createdAt = createdAt
@@ -190,7 +190,7 @@ struct RuleBackupEntry: Codable, Equatable {
     init(_ rule: Rule) {
         self.init(id: rule.id,
                   beneficiaryOrPayer: rule.beneficiaryOrPayer,
-                  bic: rule.bic,
+                  iban: rule.iban,
                   note: rule.note,
                   walletID: rule.wallet?.id,
                   createdAt: rule.createdAt)
@@ -201,7 +201,7 @@ struct RuleBackupEntry: Codable, Equatable {
     func makeRule() -> Rule {
         Rule(id: id,
              beneficiaryOrPayer: beneficiaryOrPayer,
-             bic: bic,
+             iban: iban,
              note: note,
              createdAt: createdAt)
     }

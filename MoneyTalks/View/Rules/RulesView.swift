@@ -16,6 +16,7 @@ struct RulesView: View {
 
     @State private var selectedRuleID: Rule.ID?
     @State private var editorTarget: RuleEditorTarget?
+    @State private var rulesResultMessage: String?
 
     var body: some View {
         Group {
@@ -37,9 +38,8 @@ struct RulesView: View {
                                 Button("Edit") {
                                     beginEditing(rule)
                                 }
-                                Button("Apply to Unassigned Revenues") {
-                                    ruleRepository.applyRules(to: revenueRepository.revenues,
-                                                              using: revenueRepository)
+                                Button("Apply Rules") {
+                                    applyAllRules()
                                 }
                                 Button("Delete", role: .destructive) {
                                     delete(rule)
@@ -71,12 +71,11 @@ struct RulesView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    ruleRepository.applyRules(to: revenueRepository.revenues,
-                                              using: revenueRepository)
+                    applyAllRules()
                 } label: {
                     Label("Apply Rules", systemImage: "arrow.triangle.2.circlepath")
                 }
-                .help("Apply all rules to revenues without a wallet")
+                .help("Apply all rules to inbox revenues")
             }
             ToolbarItem(placement: .primaryAction) {
                 Button(role: .destructive) {
@@ -94,6 +93,13 @@ struct RulesView: View {
             } else {
                 RuleEditorView(revenue: emptyRevenue())
             }
+        }
+        .alert("Rules Applied",
+               isPresented: Binding(get: { rulesResultMessage != nil },
+                                    set: { if !$0 { rulesResultMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(rulesResultMessage ?? "")
         }
     }
 
@@ -128,6 +134,12 @@ struct RulesView: View {
     private func deleteSelectedRule() {
         guard let selectedRule else { return }
         delete(selectedRule)
+    }
+
+    private func applyAllRules() {
+        let count = ruleRepository.applyRules(to: revenueRepository.revenues, using: revenueRepository)
+        let label = count == 1 ? "wallet" : "wallets"
+        rulesResultMessage = "\(count) \(label) applied."
     }
 
     /// Provides empty prefill values when creating a rule without a revenue.
@@ -171,7 +183,7 @@ private struct RuleEditorTarget: Identifiable {
     let ruleRepository = RuleRepository(modelContext: container.mainContext)
     let wallet = Wallet(name: "Girokonto", imageName: "banknote.fill", isIncomming: true)
     walletRepository.add(wallet)
-    ruleRepository.add(Rule(beneficiaryOrPayer: "Telekom", bic: "BYLADEM1001", note: "Internet", wallet: wallet))
+    ruleRepository.add(Rule(beneficiaryOrPayer: "Telekom", iban: "", note: "Internet", wallet: wallet))
     return RulesView()
         .modelContainer(container)
         .environment(ruleRepository)

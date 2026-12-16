@@ -10,9 +10,9 @@ import SwiftData
 
 /// Rule that assigns a wallet to revenues of a certain counterparty.
 ///
-/// A rule matches a revenue when the BIC of the counterparty matches
-/// completely or when the beneficiary/payer of the revenue contains the
-/// beneficiary/payer of the rule.
+/// A rule matches a revenue when the IBAN of the counterparty matches
+/// exactly, or when the beneficiary/payer of the revenue contains the
+/// beneficiary/payer string of the rule.
 @Model
 final class Rule: Hashable {
 
@@ -22,9 +22,9 @@ final class Rule: Hashable {
     /// contained, e.g. "Telekom". An empty value never matches.
     var beneficiaryOrPayer: String
 
-    /// Complete BIC of the counterparty, e.g. "BYLADEM1001". An empty value
-    /// never matches.
-    var bic: String
+    /// Complete IBAN of the counterparty, e.g. "DE02120300000000202051". An
+    /// empty value never matches.
+    var iban: String
 
     /// Note that is added to the revenue together with the wallet.
     var note: String
@@ -40,13 +40,13 @@ final class Rule: Hashable {
 
     init(id: UUID = UUID(),
          beneficiaryOrPayer: String = "",
-         bic: String = "",
+         iban: String = "",
          note: String = "",
          wallet: Wallet? = nil,
          createdAt: Date = Date()) {
         self.id = id
         self.beneficiaryOrPayer = beneficiaryOrPayer
-        self.bic = bic
+        self.iban = iban
         self.note = note
         self.wallet = wallet
         // Full seconds only, so the date survives a backup round trip.
@@ -55,7 +55,7 @@ final class Rule: Hashable {
 
     /// True if the revenue matches the criteria of the rule.
     func matches(_ revenue: Revenue) -> Bool {
-        if matchesBIC(revenue) { return true }
+        if matchesIBAN(revenue) { return true }
         return matchesBeneficiaryOrPayer(revenue)
     }
 
@@ -67,13 +67,14 @@ final class Rule: Hashable {
         hasher.combine(id)
     }
 
-    /// The BIC has to match completely. An empty BIC of the rule never
-    /// matches, otherwise the rule would match every revenue.
-    private func matchesBIC(_ revenue: Revenue) -> Bool {
-        let ruleBIC = bic.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard !ruleBIC.isEmpty else { return false }
-        let revenueBIC = revenue.bic.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        return revenueBIC == ruleBIC
+    /// The IBAN has to match exactly (whitespace-trimmed, uppercased). An
+    /// empty IBAN on the rule never matches, otherwise it would match every
+    /// revenue that has no counterparty IBAN.
+    private func matchesIBAN(_ revenue: Revenue) -> Bool {
+        let ruleIBAN = iban.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard !ruleIBAN.isEmpty else { return false }
+        let revenueIBAN = revenue.iban.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        return revenueIBAN == ruleIBAN
     }
 
     /// The beneficiary/payer of the revenue has to contain the

@@ -35,13 +35,13 @@ public struct RuleRowView: View {
                     .titleStyle()
                     .truncationMode(.tail)
 
-                if !rule.bic.isEmpty || !rule.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if !rule.iban.isEmpty || !rule.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     HStack(spacing: 4) {
-                        if !rule.bic.isEmpty {
-                            Text(rule.bic)
+                        if !rule.iban.isEmpty {
+                            Text(rule.iban)
                                 .subTitleStyle()
                         }
-                        if !rule.bic.isEmpty && !rule.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        if !rule.iban.isEmpty && !rule.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             Text("·")
                                 .subTitleStyle()
                         }

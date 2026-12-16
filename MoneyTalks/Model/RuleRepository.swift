@@ -57,7 +57,7 @@ final class RuleRepository {
     func update(_ rule: Rule) -> Bool {
         guard let storedRule = rules.first(where: { $0.id == rule.id }) else { return false }
         storedRule.beneficiaryOrPayer = rule.beneficiaryOrPayer
-        storedRule.bic = rule.bic
+        storedRule.iban = rule.iban
         storedRule.note = rule.note
         storedRule.wallet = rule.wallet
         save()
@@ -95,24 +95,45 @@ final class RuleRepository {
         save()
     }
 
-    /// Assigns the wallet of the first matching rule to all revenues that do
-    /// not have a wallet yet. The note of the rule is added to the revenue as
-    /// well, but only if the revenue does not have a note yet, so notes that
-    /// were written by hand are kept.
-    /// - Returns: the number of revenues that got a wallet assigned.
+    /// Applies all rules to every unconfirmed inbox revenue. Each revenue is
+    /// checked against every rule and the wallet of the last matching rule
+    /// wins, so later rules can override earlier ones. walletConfirmed is
+    /// never set by this method — confirmation is always a manual step.
+    /// The rule's note is written only when the revenue has no existing note.
+    /// - Returns: the number of revenues that had a wallet assigned or changed.
     @discardableResult
     func applyRules(to revenues: [Revenue], using revenueRepository: RevenueRepository) -> Int {
+        let inboxRevenues = revenues.filter { !$0.walletConfirmed }
         var assignedCount = 0
-        for revenue in revenues where revenue.wallet == nil {
-            guard let rule = rules.first(where: { $0.matches(revenue) }),
-                  let wallet = rule.wallet else { continue }
-            revenueRepository.setWallet(wallet, for: revenue)
-            if !rule.note.isEmpty, revenue.note.isEmpty {
-                revenueRepository.setNote(rule.note, for: revenue)
+        for revenue in inboxRevenues {
+            var matchingWallet: Wallet? = nil
+            var matchingNote: String = ""
+            for rule in rules where rule.matches(revenue) {
+                if let wallet = rule.wallet {
+                    matchingWallet = wallet
+                    matchingNote = rule.note
+                }
             }
-            assignedCount += 1
+            guard let wallet = matchingWallet else { continue }
+            let walletChanged = revenue.wallet?.id != wallet.id
+            revenueRepository.setWallet(wallet, for: revenue)
+            if !matchingNote.isEmpty, revenue.note.isEmpty {
+                revenueRepository.setNote(matchingNote, for: revenue)
+            }
+            if walletChanged { assignedCount += 1 }
         }
         return assignedCount
+    }
+
+    /// Removes the wallet assignment from every unconfirmed inbox revenue.
+    /// - Returns: the number of revenues that had their wallet cleared.
+    @discardableResult
+    func removeWallets(from revenues: [Revenue], using revenueRepository: RevenueRepository) -> Int {
+        let inboxRevenues = revenues.filter { !$0.walletConfirmed && $0.wallet != nil }
+        for revenue in inboxRevenues {
+            revenueRepository.setWallet(nil, for: revenue)
+        }
+        return inboxRevenues.count
     }
 
     private func insert(_ rule: Rule) -> Bool {

@@ -16,6 +16,7 @@ struct InboxView: View {
     @State private var selectedRevenueID: Revenue.ID?
     @State private var isInspectorPresented = true
     @State private var isConfirmingConfirmAll = false
+    @State private var rulesResultMessage: String?
 
     var body: some View {
         @Bindable var importCoordinator = importCoordinator
@@ -43,6 +44,10 @@ struct InboxView: View {
                         }
                         .onDelete(perform: removeRevenues)
                     }
+                    .environment(\.onRulesApplied) { count in
+                        let label = count == 1 ? "wallet" : "wallets"
+                        rulesResultMessage = "\(count) \(label) applied."
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -61,6 +66,28 @@ struct InboxView: View {
             inspector
         }
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    let count = ruleRepository.applyRules(to: repository.revenues,
+                                                          using: repository)
+                    let label = count == 1 ? "wallet" : "wallets"
+                    rulesResultMessage = "\(count) \(label) applied."
+                } label: {
+                    Label("Run Rules", systemImage: "tag.fill")
+                }
+                .help("Apply all rules to inbox items")
+                .disabled(ruleRepository.rules.isEmpty || repository.filteredInboxRevenues.isEmpty)
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    ruleRepository.removeWallets(from: repository.revenues,
+                                                 using: repository)
+                } label: {
+                    Label("Remove all Wallets", systemImage: "tag.slash.fill")
+                }
+                .help("Remove all wallet assignments from inbox items")
+                .disabled(repository.filteredInboxRevenues.allSatisfy { $0.wallet == nil })
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     isConfirmingConfirmAll = true
@@ -106,6 +133,13 @@ struct InboxView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This marks \(unconfirmedWithWalletCount) revenue(s) with an assigned wallet as confirmed.")
+        }
+        .alert("Rules Applied",
+               isPresented: Binding(get: { rulesResultMessage != nil },
+                                    set: { if !$0 { rulesResultMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(rulesResultMessage ?? "")
         }
     }
 

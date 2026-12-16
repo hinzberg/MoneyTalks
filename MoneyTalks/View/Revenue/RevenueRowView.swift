@@ -15,6 +15,7 @@ public struct RevenueRowView: View {
     @Environment(RevenueRepository.self) private var revenueRepository
 
     @State private var isShowingRuleEditor = false
+    @Environment(\.onRulesApplied) private var onRulesApplied
 
     public var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -64,7 +65,7 @@ public struct RevenueRowView: View {
             }
         }
         .sheet(isPresented: $isShowingRuleEditor) {
-            RuleEditorView(revenue: revenue)
+            RuleEditorView(revenue: revenue, onRulesApplied: onRulesApplied)
         }
     }
 }
