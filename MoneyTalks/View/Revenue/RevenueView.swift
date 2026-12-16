@@ -17,7 +17,9 @@ struct RevenueView: View {
         @Bindable var repository = repository
 
         VStack(spacing: 0) {
-            RevenueFilterView(filter: $repository.confirmedFilter)
+            RevenueTimeFilterView(filter: $repository.confirmedFilter)
+            Divider()
+            RevenueSearchFilterView(filter: $repository.confirmedFilter)
             Divider()
             Group {
                 if repository.revenues.isEmpty {

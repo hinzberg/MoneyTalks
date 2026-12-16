@@ -22,7 +22,9 @@ struct InboxView: View {
         @Bindable var repository = repository
 
         VStack(spacing: 0) {
-            RevenueFilterView(filter: $repository.inboxFilter)
+            RevenueTimeFilterView(filter: $repository.inboxFilter)
+            Divider()
+            RevenueSearchFilterView(filter: $repository.inboxFilter)
             Divider()
             Group {
                 if repository.revenues.isEmpty {
