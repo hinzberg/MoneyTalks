@@ -24,6 +24,9 @@ final class RevenueRepository {
     /// Filter criteria of the list of confirmed revenues.
     var confirmedFilter = RevenueFilter()
 
+    /// Filter criteria of the analysis view.
+    var analyseFilter = RevenueFilter()
+
     /// Revenues that are not yet confirmed in the wallet, reduced by the
     /// filters of the inbox.
     var filteredInboxRevenues: [Revenue] {
@@ -34,6 +37,12 @@ final class RevenueRepository {
     /// of the confirmed revenue list.
     var filteredConfirmedRevenues: [Revenue] {
         revenues.filter { $0.walletConfirmed && confirmedFilter.matches($0) }
+    }
+
+    /// Count of unconfirmed inbox revenues (no date/wallet filter applied),
+    /// used by the sidebar badge.
+    var inboxUnconfirmedCount: Int {
+        revenues.filter { !$0.walletConfirmed }.count
     }
 
     init(modelContext: ModelContext) {

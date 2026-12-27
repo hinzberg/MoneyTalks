@@ -210,9 +210,16 @@ struct InboxView: View {
                 Text("·")
                     .font(.callout)
                     .foregroundStyle(.tertiary)
-                Text("\(withoutWallet) without a wallet")
-                    .font(.callout)
-                    .foregroundStyle(.orange)
+                Button {
+                    selectFirstWithoutWallet()
+                } label: {
+                    Text("\(withoutWallet) without a wallet")
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                        .underline()
+                }
+                .buttonStyle(.plain)
+                .help("Jump to the first revenue without a wallet")
             }
         }
         .lineLimit(1)
@@ -221,6 +228,14 @@ struct InboxView: View {
         .background(.bar)
         .overlay(alignment: .top) {
             Divider()
+        }
+    }
+
+    private func selectFirstWithoutWallet() {
+        guard let first = repository.filteredInboxRevenues.first(where: { $0.wallet == nil }) else { return }
+        selectedRevenueID = first.id
+        if !isInspectorPresented {
+            isInspectorPresented = true
         }
     }
 

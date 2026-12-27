@@ -12,11 +12,11 @@ struct AnalyseDetailView: View {
 
     @Environment(RevenueRepository.self) private var revenueRepository
 
-    @State private var filter = RevenueFilter()
-
     var body: some View {
+        @Bindable var revenueRepository = revenueRepository
+
         VStack(spacing: 0) {
-            RevenueTimeFilterView(filter: $filter)
+            RevenueTimeFilterView(filter: $revenueRepository.analyseFilter)
             Divider()
 
             if topGroups.isEmpty {
@@ -49,7 +49,7 @@ struct AnalyseDetailView: View {
     /// Confirmed revenues within the selected date range.
     private var filteredRevenues: [Revenue] {
         revenueRepository.revenues.filter { revenue in
-            revenue.walletConfirmed && revenue.wallet != nil && filter.matches(revenue)
+            revenue.walletConfirmed && revenue.wallet != nil && revenueRepository.analyseFilter.matches(revenue)
         }
     }
 

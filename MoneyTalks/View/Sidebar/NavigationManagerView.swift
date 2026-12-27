@@ -36,11 +36,14 @@ struct NavigationManagerView: View {
         @Bindable var backupCoordinator = backupCoordinator
         NavigationSplitView(columnVisibility: $sideBarVisibility) {
             List(sideBarItems, selection: $selectedIdentifier) { item in
-                NavigationLink (value:  item.identifier) {
-                    SidebarRowView(text: item.displayText, systemImage: item.imageName, count: nil)
+                NavigationLink(value: item.identifier) {
+                    SidebarRowView(text: item.displayText,
+                                   systemImage: item.imageName,
+                                   count: item.identifier == .inbox ? revenueRepository.inboxUnconfirmedCount : nil)
                 }
-            }.listStyle(.sidebar)
-                .background(VisualEffectView())
+            }
+            .listStyle(.sidebar)
+            .background(VisualEffectView())
         } detail: {
             switch selectedIdentifier {
             case .inbox:
