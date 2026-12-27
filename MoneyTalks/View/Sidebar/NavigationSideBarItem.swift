@@ -12,6 +12,7 @@ public enum NavigationSideBarItemIdentifier {
     case rules
     case wallet
     case settings
+    case analyse
 }
 
 public struct NavigationSideBarItem : Identifiable, Hashable {

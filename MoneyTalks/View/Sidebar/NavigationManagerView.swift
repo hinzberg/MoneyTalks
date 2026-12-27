@@ -24,6 +24,7 @@ struct NavigationManagerView: View {
             NavigationSideBarItem(displayText: "Revenue", imageName: "tray.2", identifier: .revenue),
             NavigationSideBarItem(displayText: "Rules", imageName: "arrow.forward.folder", identifier: .rules),
             NavigationSideBarItem(displayText: "Wallets", imageName: "wallet.bifold", identifier: .wallet),
+            NavigationSideBarItem(displayText: "Analyse", imageName: "rectangle.and.text.magnifyingglass", identifier: .analyse),
             NavigationSideBarItem(displayText: "Settings", imageName: "gear", identifier: .settings)
         ]
     }
@@ -50,6 +51,8 @@ struct NavigationManagerView: View {
                 RulesView()
             case .wallet:
                 WalletsView()
+            case .analyse:
+                AnalyseDetailView()
             case .settings:
                 SettingsView()
             }
