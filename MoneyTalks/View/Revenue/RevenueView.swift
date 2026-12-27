@@ -44,7 +44,18 @@ struct RevenueView: View {
         }
         .frame(minWidth: 640, minHeight: 400)
         .safeAreaInset(edge: .bottom) {
-            statusBar
+            if !repository.filteredConfirmedRevenues.isEmpty {
+                let revenues = repository.filteredConfirmedRevenues
+                let total = revenues.reduce(Decimal.zero) { $0 + $1.amount }
+                RevenueSummaryBar(
+                    cells: [
+                        .init(label: revenues.count == 1 ? "1 item" : "\(revenues.count) items",
+                              value: total,
+                              color: total < 0 ? .red : .green)
+                    ],
+                    currencyCode: currencyCode
+                )
+            }
         }
         .onChange(of: repository.filteredConfirmedRevenues) {
             clearSelectionIfFilteredOut()
@@ -110,31 +121,6 @@ struct RevenueView: View {
     /// of the list defines it.
     private var currencyCode: String {
         repository.filteredConfirmedRevenues.first?.currency ?? "EUR"
-    }
-
-    @ViewBuilder
-    private var statusBar: some View {
-        HStack(spacing: 6) {
-            let filtered = repository.filteredConfirmedRevenues
-            let itemLabel = filtered.count == 1 ? "item" : "items"
-            let total = filtered.reduce(Decimal.zero) { $0 + $1.amount }
-            Text("\(filtered.count) \(itemLabel)")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-            Text("·")
-                .font(.callout)
-                .foregroundStyle(.tertiary)
-            Text(total, format: .currency(code: currencyCode))
-                .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
-                .foregroundStyle(total < 0 ? .red : .green)
-        }
-        .lineLimit(1)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 7)
-        .background(.bar)
-        .overlay(alignment: .top) {
-            Divider()
-        }
     }
 }
 

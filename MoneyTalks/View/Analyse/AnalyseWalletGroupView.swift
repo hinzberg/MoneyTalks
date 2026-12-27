@@ -15,11 +15,16 @@ struct AnalyseWalletGroupView: View {
     let wallet: Wallet
     let revenues: [Revenue]
     let currencyCode: String
+    @Binding var selectedRevenueID: Revenue.ID?
 
     @State private var isExpanded = false
 
     private var total: Decimal {
         revenues.reduce(.zero) { $0 + $1.amount }
+    }
+
+    private var sortedRevenues: [Revenue] {
+        revenues.sorted { abs($0.amount) > abs($1.amount) }
     }
 
     var body: some View {
@@ -83,9 +88,13 @@ struct AnalyseWalletGroupView: View {
                     .padding(.leading, 60)
 
                 VStack(spacing: 0) {
-                    ForEach(revenues.sorted { abs($0.amount) > abs($1.amount) }) { revenue in
-                        AnalyseRevenueItemView(revenue: revenue, currencyCode: currencyCode)
-                        if revenue.id != revenues.sorted(by: { abs($0.amount) > abs($1.amount) }).last?.id {
+                    ForEach(sortedRevenues) { revenue in
+                        AnalyseRevenueItemView(
+                            revenue: revenue,
+                            currencyCode: currencyCode,
+                            selectedRevenueID: $selectedRevenueID
+                        )
+                        if revenue.id != sortedRevenues.last?.id {
                             Divider()
                                 .padding(.leading, 60)
                         }
